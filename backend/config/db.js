@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const crypto = require("node:crypto");
 
 let connectionPromise;
 
@@ -26,6 +27,14 @@ const connectDB = async () => {
     return conn;
   } catch (error) {
     connectionPromise = undefined;
+    const uriFingerprint = crypto
+      .createHash("sha256")
+      .update(process.env.MONGO_URI || "")
+      .digest("hex")
+      .slice(0, 12);
+    console.error(
+      `MongoDB URI diagnostic: length=${process.env.MONGO_URI?.length || 0}, fingerprint=${uriFingerprint}`
+    );
     throw error;
   }
 };
