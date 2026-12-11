@@ -14,6 +14,7 @@ const allowedOrigins = (process.env.CLIENT_URL || "")
   .map((origin) => origin.trim())
   .filter(Boolean);
 const localDevelopmentOrigin = /^http:\/\/localhost:\d+$/;
+const vercelProductionOrigin = "https://full-stack-mealmode.vercel.app";
 const vercelPreviewOrigin =
   /^https:\/\/full-stack-mealmode-[a-z0-9-]+-mealmode\.vercel\.app$/;
 
@@ -23,6 +24,7 @@ app.use(
       if (
         !origin ||
         allowedOrigins.includes(origin) ||
+        origin === vercelProductionOrigin ||
         vercelPreviewOrigin.test(origin) ||
         (process.env.NODE_ENV !== "production" &&
           localDevelopmentOrigin.test(origin))
