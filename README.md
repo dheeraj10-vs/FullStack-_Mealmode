@@ -125,30 +125,32 @@ cd frontend
 npm run build
 ```
 
-## Vercel Deployment
+## Production Deployment
 
-MealMode can be deployed as one Vercel project:
+MealMode uses two production services:
 
-- `frontend/` is built as a Vite static application.
-- `api/index.js` exposes the existing Express application as a serverless function.
-- `/api/*` requests are routed to the Express function.
-- Other routes fall back to `frontend/dist/index.html`, so browser refreshes work.
+- **Vercel** builds and serves the React frontend.
+- **Render** runs the existing Express backend as a long-lived Node.js service.
+
+The Vercel serverless function model cannot reliably reach this Atlas cluster from the current project, so the backend is intentionally deployed separately. This preserves the existing database and application behavior.
 
 Configure these Vercel project settings:
 
 - Framework Preset: **Vite**
 - Root Directory: repository root
-- Install Command: `npm ci --prefix frontend && npm ci --prefix backend`
+- Install Command: `npm ci --prefix frontend`
 - Build Command: `npm run build --prefix frontend`
 - Output Directory: `frontend/dist`
 
-Add the following environment variables in **Vercel → Project → Settings → Environment Variables**:
+Add `VITE_API_URL=https://<your-render-service>.onrender.com/api` in **Vercel → Project → Settings → Environment Variables** for Production.
+
+Create the backend from `render.yaml` in **Render → Blueprints**. Add these environment variables in the Render service:
 
 | Variable | Purpose |
 | --- | --- |
 | `MONGO_URI` | MongoDB Atlas connection string for the existing database |
 | `JWT_SECRET` | Secret used to sign and verify authentication tokens |
-| `CLIENT_URL` | Comma-separated production frontend origins, for example `https://your-project.vercel.app` |
+| `CLIENT_URL` | Comma-separated frontend origins, for example `https://full-stack-mealmode.vercel.app` |
 | `USDA_API_KEY` | Optional USDA API key; the application uses `DEMO_KEY` when absent |
 
-Do not set `VITE_API_URL` for a same-origin deployment. The frontend automatically uses `/api` in production. If the backend is deployed separately, set `VITE_API_URL` to its full `/api` URL and configure `CLIENT_URL` for the frontend origin.
+After the Render service is healthy, set the Vercel `VITE_API_URL` value to its `/api` URL and redeploy the frontend. The frontend automatically uses `/api` only when `VITE_API_URL` is not configured.
